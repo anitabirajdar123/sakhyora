@@ -40,7 +40,7 @@ Next.js 15 · TypeScript · Tailwind CSS · Supabase (PostgreSQL, Auth, Storage,
 ## Connect Supabase (needed for accounts and the contact form)
 
 1. Create a project at supabase.com (free plan allows 2 active projects).
-2. **SQL Editor -> New query**: run each file in `supabase/migrations/` in order — `0001`, `0002`, then `0003_admin_orders_payments.sql`.
+2. **SQL Editor -> New query**: run each file in `supabase/migrations/` in order — `0001`, `0002`, `0003`, then `0004_variants_admin_products.sql` (sizes & colours, admin adds products).
 3. **Authentication -> URL Configuration**: Site URL `http://localhost:3000`; add Redirect URL `http://localhost:3000/**` (add your live address too when you deploy).
 4. **Project Settings -> API**: copy the URL and the anon (publishable) key into `web/.env.local` (copy from `web/.env.example`).
 5. Restart `npm run dev`.
@@ -50,6 +50,20 @@ To make yourself admin later: `update public.profiles set role = 'admin' where i
 ## Tests
 
 `supabase/tests/0001_rls_test.sql` and `0002_sellers_products_test.sql` check the security rules: own profile only, no self-promotion, contact messages admin-only, FSSAI required for food, deposits required for rentals, sellers cannot publish their own products, pending/suspended shops are hidden, search and filters, cart stock limits, no one sees another person's cart. Both passed on a local PostgreSQL on 27-Nov-2026.
+
+## Demo accounts (to test every flow)
+
+Run `supabase/seed/demo_accounts.sql` in the SQL Editor (after the migrations). Password for all: `Sakhyora@123`.
+
+| Email | Role |
+|---|---|
+| demo.admin@example.com | Admin → `/admin` |
+| demo.seller@example.com | Seller "Asha Creations" (jewellery & décor, sizes and colours) |
+| demo.kitchen@example.com | Seller "Aai's Kitchen" (food, pack sizes) |
+| demo.newseller@example.com | Seller waiting for approval |
+| demo.customer@example.com | Customer with a saved address · coupon `WELCOME10` |
+
+Remove them all later with `supabase/seed/demo_accounts_remove.sql`.
 
 ## Try the seller flow (after connecting Supabase)
 

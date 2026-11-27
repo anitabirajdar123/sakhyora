@@ -12,12 +12,12 @@ import { ButtonLink } from "@/components/ui/primitives";
 export const metadata: Metadata = { title: "My Orders", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-type Row = OrderRow & { sellers: { shop_name: string } | null; order_items: { title: string; image: string | null; qty: number }[] };
+type Row = OrderRow & { sellers: { shop_name: string } | null; order_items: { title: string; image: string | null; qty: number; variant_label: string | null }[] };
 
 export default async function MyOrders({ searchParams }: { searchParams: Promise<{ placed?: string }> }) {
   const me = await requireMe("/orders");
   const supabase = await createClient();
-  const { data } = await supabase.from("orders").select("*, sellers(shop_name), order_items(title, image, qty)")
+  const { data } = await supabase.from("orders").select("*, sellers(shop_name), order_items(title, image, qty, variant_label)")
     .eq("customer_id", me.id).neq("status", "pending_payment").order("created_at", { ascending: false }).limit(50);
   const rows = (data ?? []) as Row[];
   const sp = await searchParams;
@@ -47,7 +47,7 @@ export default async function MyOrders({ searchParams }: { searchParams: Promise
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-mono text-sm font-semibold text-plum">{o.order_no}</p>
-                  <p className="truncate text-sm text-ink">{o.order_items.map((i) => `${i.title}${i.qty > 1 ? ` ×${i.qty}` : ""}`).join(", ")}</p>
+                  <p className="truncate text-sm text-ink">{o.order_items.map((i) => `${i.title}${i.variant_label ? ` (${i.variant_label})` : ""}${i.qty > 1 ? ` ×${i.qty}` : ""}`).join(", ")}</p>
                   <p className="text-xs text-muted">{o.sellers?.shop_name} · {new Date(o.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
                 </div>
                 <StatusPill status={o.status} />

@@ -1,12 +1,15 @@
 "use client";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Banknote, CreditCard, Loader2, MapPin, Plus, ShieldCheck, Tag, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Banknote, CreditCard, ImageOff, Loader2, MapPin, Package, Plus, ShieldCheck, Tag, Trash2 } from "lucide-react";
 import { cancelUnpaidAction, deleteAddressAction, placeOrderAction, quoteAction, saveAddressAction, startPaymentAction, verifyPaymentAction, type Quote } from "@/app/checkout/actions";
 import { Field, FormAlert, SubmitButton } from "@/components/ui/form";
 import { buttonClass } from "@/components/ui/primitives";
 import { rupees } from "@/lib/catalog";
 import type { FormState } from "@/lib/validation";
+
+export interface CheckoutItem { key: string; productId: string; title: string; option: string | null; qty: number; price: number; shop: string; image: string | null }
 
 export interface Address { id: string; name: string; phone: string; line1: string; line2: string | null; landmark: string | null; city: string; state: string; pincode: string }
 
@@ -55,7 +58,7 @@ function AddressForm({ onDone }: { onDone: () => void }) {
   );
 }
 
-export function CheckoutClient({ addresses, initialQuote, user }: { addresses: Address[]; initialQuote: Quote; user: { name: string } }) {
+export function CheckoutClient({ addresses, initialQuote, user, items }: { addresses: Address[]; initialQuote: Quote; user: { name: string }; items: CheckoutItem[] }) {
   const router = useRouter();
   const [addressId, setAddressId] = useState(addresses[0]?.id ?? "");
   const [adding, setAdding] = useState(addresses.length === 0);
@@ -119,6 +122,31 @@ export function CheckoutClient({ addresses, initialQuote, user }: { addresses: A
             {adding ? <AddressForm onDone={() => { setAdding(false); router.refresh(); }} />
               : <button type="button" onClick={() => setAdding(true)} className={buttonClass("outline", "sm")}><Plus size={15} /> Add a new address</button>}
           </div>
+        </section>
+
+        <section className="card p-6">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-2xl font-semibold text-plum"><Package size={20} aria-hidden /> Your items</h2>
+            <Link href="/cart" className="text-sm font-semibold text-plum hover:text-pink">Change</Link>
+          </div>
+          <ul className="divide-y divide-line">
+            {items.map((it) => (
+              <li key={it.key} className="flex gap-3 py-3">
+                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-cream">
+                  {it.image
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={it.image} alt="" className="h-full w-full object-cover" />
+                    : <div className="grid h-full place-items-center text-muted"><ImageOff size={18} aria-hidden /></div>}
+                </div>
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="line-clamp-2 font-semibold text-ink">{it.title}</p>
+                  {it.option && <p className="text-ink/80">{it.option}</p>}
+                  <p className="text-muted">Qty {it.qty} · {it.shop}</p>
+                </div>
+                <p className="text-sm font-semibold">{rupees(it.price * it.qty)}</p>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className="card p-6">

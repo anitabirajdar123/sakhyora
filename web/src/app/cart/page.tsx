@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Lock, ShoppingBag, Store } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireMe } from "@/lib/session";
-import { productImageUrl, rupees } from "@/lib/catalog";
+import { productImageUrl, rupees, variantLabel } from "@/lib/catalog";
 import { CartLine, type Line } from "@/components/cart/CartLine";
 import { ButtonLink, buttonClass } from "@/components/ui/primitives";
 
@@ -12,17 +12,19 @@ export const metadata: Metadata = { title: "Your Cart", robots: { index: false }
 export const dynamic = "force-dynamic";
 
 type Row = {
-  product_id: string; qty: number;
+  id: number; product_id: string; qty: number; variant_id: number | null;
+  product_variants: { size: string; color: string; price_paise: number | null; stock: number; active: boolean } | null;
   products: { id: string; title: string; price_paise: number; stock: number; status: string; seller_id: string;
-    product_images: { path: string; sort: number }[]; sellers: { shop_name: string; slug: string } | null } | null;
+    product_images: { path: string; sort: number }[]; sellers: { shop_name: string; slug: string } | null;
+    product_variants: { active: boolean }[] } | null;
 };
 
 export default async function CartPage() {
   await requireMe("/cart");
   const supabase = await createClient();
   const { data } = await supabase.from("cart_items")
-    .select("product_id, qty, products(id, title, price_paise, stock, status, seller_id, product_images(path, sort), sellers(shop_name, slug))")
-    .order("added_at");
+    .select("id, product_id, qty, variant_id, product_variants(size, color, price_paise, stock, active), products(id, title, price_paise, stock, status, seller_id, product_images(path, sort), sellers(shop_name, slug), product_variants(active))")
+    .order("added_at").order("id");
   const rows = (data ?? []) as unknown as Row[];
 
   // Group by seller: each shop packs and sends its own parcel.
@@ -31,9 +33,13 @@ export default async function CartPage() {
     const p = r.products;
     const key = p?.seller_id ?? "unavailable";
     if (!groups.has(key)) groups.set(key, { shop: p?.sellers?.shop_name ?? "Unavailable items", slug: p?.sellers?.slug ?? "", lines: [] });
+    const v = r.product_variants;
+    const needsOption = !!p?.product_variants?.some((x) => x.active);
     groups.get(key)!.lines.push({
-      productId: r.product_id, title: p?.title ?? "This item", qty: r.qty, price: p?.price_paise ?? 0, stock: p?.stock ?? 0,
-      available: !!p && p.status === "live",
+      key: String(r.id), productId: r.product_id, variantId: r.variant_id, option: v ? variantLabel(v) : null,
+      title: p?.title ?? "This item", qty: r.qty,
+      price: v?.price_paise ?? p?.price_paise ?? 0, stock: v ? v.stock : p?.stock ?? 0,
+      available: !!p && p.status === "live" && (v ? v.active : !needsOption),
       image: productImageUrl([...(p?.product_images ?? [])].sort((a, b) => a.sort - b.sort)[0]?.path),
     });
   }
@@ -67,7 +73,7 @@ export default async function CartPage() {
                 <Store size={17} className="text-plum" aria-hidden />
                 {g.slug ? <Link href={`/sellers/${g.slug}`} className="hover:text-plum">{g.shop}</Link> : g.shop}
               </h2>
-              <ul className="divide-y divide-line">{g.lines.map((l) => <CartLine key={l.productId} line={l} />)}</ul>
+              <ul className="divide-y divide-line">{g.lines.map((l) => <CartLine key={l.key} line={l} />)}</ul>
             </section>
           ))}
         </div>

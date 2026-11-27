@@ -1,15 +1,17 @@
 "use client";
 import { useState, useTransition } from "react";
-import { ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { ImagePlus, Loader2, Star, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { addProductImageAction, removeProductImageAction } from "@/app/seller/actions";
+import { addProductImageAction, makeCoverAction, removeProductImageAction } from "@/app/seller/actions";
+import { adminAddImageAction, adminRemoveImageAction } from "@/app/admin/actions";
 import { productImageUrl } from "@/lib/catalog";
 
 const MAX = 3 * 1024 * 1024;
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-/** Product photos: up to 6, first one is the cover. Files go straight to storage, then the server records them. */
-export function ImageManager({ sellerId, productId, images }: { sellerId: string; productId: string; images: { id: number; path: string }[] }) {
+/** Product photos: up to 6, first one is the cover. Files go straight to storage, then the server records them.
+ *  sellerId is the shop that owns the product (for an admin upload too: files live in the shop's folder). */
+export function ImageManager({ sellerId, productId, images, admin = false }: { sellerId: string; productId: string; images: { id: number; path: string }[]; admin?: boolean }) {
   const [busy, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
 
@@ -24,13 +26,18 @@ export function ImageManager({ sellerId, productId, images }: { sellerId: string
         const path = `${sellerId}/${productId}/${crypto.randomUUID()}.${f.type.split("/")[1].replace("jpeg", "jpg")}`;
         const up = await supabase.storage.from("product-images").upload(path, f, { contentType: f.type, cacheControl: "31536000" });
         if (up.error) { setErr("A photo could not be uploaded. Please try again."); return; }
-        const res = await addProductImageAction(productId, path);
+        const res = admin ? await adminAddImageAction(productId, path) : await addProductImageAction(productId, path);
         if (res.error) { setErr(res.error); return; }
       }
     });
   };
 
-  const remove = (id: number) => start(async () => { const r = await removeProductImageAction(id, productId); if (r.error) setErr(r.error); });
+  const remove = (id: number) => start(async () => {
+    if (!confirm("Remove this photo?")) return;
+    const r = admin ? await adminRemoveImageAction(id, productId) : await removeProductImageAction(id, productId);
+    if (r.error) setErr(r.error);
+  });
+  const cover = (id: number) => start(async () => { const r = await makeCoverAction(id, productId); if (r.error) setErr(r.error); });
 
   return (
     <div>
@@ -39,7 +46,9 @@ export function ImageManager({ sellerId, productId, images }: { sellerId: string
           <figure key={img.id} className="group relative aspect-square overflow-hidden rounded-xl border border-line bg-cream">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={productImageUrl(img.path)!} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
-            {i === 0 && <span className="absolute left-1.5 top-1.5 rounded-full bg-plum px-2 py-0.5 text-[10px] font-semibold text-cream">Cover</span>}
+            {i === 0 ? <span className="absolute left-1.5 top-1.5 rounded-full bg-plum px-2 py-0.5 text-[10px] font-semibold text-cream">Cover</span>
+              : <button type="button" onClick={() => cover(img.id)} disabled={busy} aria-label={`Make photo ${i + 1} the cover`} title="Make cover"
+                  className="absolute left-1.5 top-1.5 grid h-8 w-8 place-items-center rounded-full bg-white/95 text-gold shadow"><Star size={15} /></button>}
             <button type="button" onClick={() => remove(img.id)} disabled={busy} aria-label={`Remove photo ${i + 1}`}
               className="absolute right-1.5 top-1.5 grid h-8 w-8 place-items-center rounded-full bg-white/95 text-pink shadow opacity-90 hover:opacity-100">
               <Trash2 size={15} />
@@ -54,7 +63,7 @@ export function ImageManager({ sellerId, productId, images }: { sellerId: string
           </label>
         )}
       </div>
-      <p className="mt-2 text-xs text-muted">Up to 6 photos · JPG, PNG or WebP · max 3 MB each · natural light and a plain background sell best.</p>
+      <p className="mt-2 text-xs text-muted">Up to 6 photos · JPG, PNG or WebP · max 3 MB each · tap ★ to make a photo the cover · natural light and a plain background sell best.</p>
       {err && <p className="mt-1 text-sm text-pink">{err}</p>}
     </div>
   );

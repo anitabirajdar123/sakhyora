@@ -100,4 +100,8 @@ export const productSchema = z.object({
   late_fee: optRupee,
   delivery_days: optInt(1, 60),
   revisions: optInt(0, 10),
+  material: z.string().trim().max(80).optional(),
+  care: z.string().trim().max(300).optional(),
+  ships_in_days: optInt(1, 15),
+  variants: z.string().max(10000).optional(),
 }).refine((v) => v.mrp === undefined || v.mrp === "" || Number(v.mrp) >= v.price, { path: ["mrp"], message: "MRP must be at least the selling price" });

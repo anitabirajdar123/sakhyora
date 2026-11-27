@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ImageOff, Pencil } from "lucide-react";
+import { ImageOff, Pencil, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { CATEGORIES, categoryBySlug } from "@/lib/categories";
 import { PRODUCT_STATUS_LABEL, productImageUrl, rupees, type Product } from "@/lib/catalog";
@@ -25,7 +25,10 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-6">
-      <h1 className="text-4xl font-semibold text-plum">Products</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-4xl font-semibold text-plum">Products</h1>
+        <Link href="/admin/products/new" className={buttonClass("primary", "md")}><Plus size={16} aria-hidden /> Add product</Link>
+      </div>
       <div className="flex flex-wrap gap-2">
         {STATUSES.map((s) => (
           <Link key={s} href={s === "all" ? "/admin/products" : `/admin/products?status=${s}`}

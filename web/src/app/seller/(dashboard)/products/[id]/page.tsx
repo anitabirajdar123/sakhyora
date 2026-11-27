@@ -5,7 +5,7 @@ import { ArrowLeft, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireSeller } from "@/lib/session";
 import { deleteProductAction } from "@/app/seller/actions";
-import { PRODUCT_STATUS_LABEL, type Product } from "@/lib/catalog";
+import { PRODUCT_STATUS_LABEL, type Product, type Variant } from "@/lib/catalog";
 import { ProductForm } from "@/components/seller/ProductForm";
 import { ImageManager } from "@/components/seller/ImageManager";
 import { FormAlert } from "@/components/ui/form";
@@ -20,7 +20,10 @@ export default async function EditProductPage({ params, searchParams }: { params
   const { data } = await supabase.from("products").select("*").eq("id", id).eq("seller_id", seller.id).maybeSingle();
   if (!data) notFound();
   const product = data as Product;
-  const { data: images } = await supabase.from("product_images").select("id, path").eq("product_id", id).order("sort");
+  const [{ data: images }, { data: variants }] = await Promise.all([
+    supabase.from("product_images").select("id, path").eq("product_id", id).order("sort"),
+    supabase.from("product_variants").select("*").eq("product_id", id).order("sort"),
+  ]);
   const sp = await searchParams;
 
   return (
@@ -39,7 +42,7 @@ export default async function EditProductPage({ params, searchParams }: { params
       </section>
       <section className="card p-6 sm:p-8">
         <h2 className="mb-4 text-2xl font-semibold text-plum">Details</h2>
-        <ProductForm product={product} allowed={seller.categories} />
+        <ProductForm product={product} allowed={seller.categories} variants={(variants ?? []) as Variant[]} />
       </section>
       <form action={deleteProductAction.bind(null, product.id)} className="flex justify-end">
         <button className="inline-flex items-center gap-2 text-sm font-semibold text-pink hover:underline"><Trash2 size={15} aria-hidden /> Delete this product</button>

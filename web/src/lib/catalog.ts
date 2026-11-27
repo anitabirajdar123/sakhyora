@@ -26,7 +26,15 @@ export interface Product {
   shelf_life_days: number | null; rent_days: number | null; deposit_paise: number | null; late_fee_paise: number | null;
   delivery_days: number | null; revisions: number | null; status: "draft" | "pending" | "live" | "rejected" | "hidden";
   review_note: string | null; featured: boolean; created_at: string; updated_at: string;
+  material: string | null; care: string | null; ships_in_days: number | null;
 }
+
+/** One size / colour option of a product. price_paise null = the product's price. */
+export interface Variant { id: number; size: string; color: string; price_paise: number | null; stock: number; sort: number; active: boolean }
+
+/** "Size M · Red" */
+export const variantLabel = (v: { size: string; color: string }) =>
+  [v.size ? `Size ${v.size}` : "", v.color].filter(Boolean).join(" · ");
 
 export interface Seller {
   id: string; shop_name: string; slug: string; tagline: string | null; story: string; categories: string[];

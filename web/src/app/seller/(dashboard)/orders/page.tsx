@@ -10,14 +10,14 @@ import { OrderActions } from "@/components/orders/OrderActions";
 
 export const metadata: Metadata = { title: "Orders", robots: { index: false } };
 
-type Row = OrderRow & { order_items: { title: string; image: string | null; qty: number; price_paise: number }[]; checkouts: { payment_status: string } | null };
+type Row = OrderRow & { order_items: { title: string; image: string | null; qty: number; price_paise: number; variant_label: string | null }[]; checkouts: { payment_status: string } | null };
 const TABS = [["open", "To do"], ["shipped", "Shipped"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]] as const;
 
 export default async function SellerOrders({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const seller = await requireSeller("/seller/orders");
   const tab = (await searchParams).tab ?? "open";
   const supabase = await createClient();
-  let q = supabase.from("orders").select("*, order_items(title, image, qty, price_paise), checkouts(payment_status)").eq("seller_id", seller.id).order("created_at", { ascending: false }).limit(100);
+  let q = supabase.from("orders").select("*, order_items(title, image, qty, price_paise, variant_label), checkouts(payment_status)").eq("seller_id", seller.id).order("created_at", { ascending: false }).limit(100);
   q = tab === "open" ? q.in("status", ["placed", "accepted", "packed"]) : q.eq("status", tab);
   const { data } = await q;
   const rows = (data ?? []) as Row[];
@@ -50,7 +50,7 @@ export default async function SellerOrders({ searchParams }: { searchParams: Pro
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {it.image && <img src={productImageUrl(it.image)!} alt="" className="h-full w-full object-cover" />}
                     </div>
-                    <span className="flex-1 font-medium">{it.title}</span><span className="text-muted">× {it.qty}</span><span className="font-semibold">{rupees(it.price_paise * it.qty)}</span>
+                    <span className="flex-1 font-medium">{it.title}{it.variant_label && <span className="ml-2 rounded-full bg-gold-soft px-2 py-0.5 text-xs font-bold text-plum">{it.variant_label}</span>}</span><span className="text-muted">× {it.qty}</span><span className="font-semibold">{rupees(it.price_paise * it.qty)}</span>
                   </li>
                 ))}
               </ul>

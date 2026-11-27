@@ -4,8 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isConfigured } from "@/lib/supabase/config";
-import { categoryBySlug } from "@/lib/categories";
-import { fieldErrors, productSchema, sellerSchema, type FormState } from "@/lib/validation";
+import { fieldErrors, sellerSchema, type FormState } from "@/lib/validation";
+import { productPayload } from "@/lib/product-payload";
 
 const NOT_READY: FormState = { ok: false, message: "The database is not connected yet (README → Connect Supabase)." };
 const clean = (msg: string) => msg.replace(/^.*?:\s*/, "").replace(/\.$/, "") + ".";
@@ -51,34 +51,26 @@ export async function saveProductAction(productId: string | null, _: FormState, 
   fd.delete("intent");
   const kept = formValues(fd);
   if (!isConfigured) return { ...NOT_READY, values: kept };
-  const parsed = productSchema.safeParse(Object.fromEntries(fd));
-  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), values: kept };
-  const d = parsed.data;
-  const mode = categoryBySlug(d.category_slug)?.mode;
-
-  const errors: Record<string, string> = {};
-  if (mode === "rental") {
-    if (d.rent_days === undefined || d.rent_days === "") errors.rent_days = "How many days is one rental?";
-    if (d.deposit === undefined || d.deposit === "") errors.deposit = "Enter the refundable deposit";
-  }
-  if (mode === "service" && (d.delivery_days === undefined || d.delivery_days === "")) errors.delivery_days = "How many days to deliver?";
-  if (mode === "food" && !d.is_veg) errors.is_veg = "Choose veg or non-veg";
-  if (Object.keys(errors).length) return { ok: false, errors, values: kept };
-
-  const paise = (v: number | "" | undefined) => (v === undefined || v === "" ? "" : String(Math.round(Number(v) * 100)));
-  const payload = {
-    category_slug: d.category_slug, subcategory: d.subcategory ?? "", title: d.title, description: d.description,
-    price_paise: Math.round(d.price * 100), mrp_paise: paise(d.mrp), stock: d.stock,
-    weight: d.weight ?? "", is_veg: d.is_veg === "veg" ? true : d.is_veg === "nonveg" ? false : null,
-    shelf_life_days: d.shelf_life_days ?? "", rent_days: d.rent_days ?? "", deposit_paise: paise(d.deposit),
-    late_fee_paise: paise(d.late_fee), delivery_days: d.delivery_days ?? "", revisions: d.revisions ?? "",
-  };
+  const built = productPayload(fd);
+  if (!built.ok) return { ok: false, errors: built.errors, values: kept };
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("seller_save_product", { p_id: productId, p: payload, p_submit: submit });
+  const { data, error } = await supabase.rpc("seller_save_product", { p_id: productId, p: built.payload, p_submit: submit });
   if (error) return { ok: false, message: clean(error.message), values: kept };
   revalidatePath("/seller/products");
+  if (productId) revalidatePath(`/product/${productId}`);
   if (!productId) redirect(`/seller/products/${data}?created=1`);
   return { ok: true, message: submit ? "Sent for review. It goes live once approved (usually within a day)." : "Saved as a draft.", values: kept };
+}
+
+/** Seller or admin: show this photo first (the cover). */
+export async function makeCoverAction(imageId: number, productId: string): Promise<{ error?: string }> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("product_image_make_cover", { p_image: imageId });
+  if (error) return { error: clean(error.message) };
+  revalidatePath(`/seller/products/${productId}`);
+  revalidatePath(`/admin/products/${productId}`);
+  revalidatePath(`/product/${productId}`);
+  return {};
 }
 
 export async function addProductImageAction(productId: string, path: string): Promise<{ error?: string }> {

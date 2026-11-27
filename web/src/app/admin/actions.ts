@@ -1,7 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { productPayload } from "@/lib/product-payload";
+import type { FormState } from "@/lib/validation";
 
 type Result = { error?: string };
 const clean = (m: string) => m.replace(/^.*?:\s*/, "");
@@ -55,6 +58,34 @@ export async function adminRemoveImageAction(imageId: number, productId: string)
   const supabase = await createClient();
   const { data: path, error } = await supabase.rpc("admin_remove_product_image", { p_image: imageId });
   if (path) await supabase.storage.from("product-images").remove([path as string]);
+  return done(error, `/admin/products/${productId}`, `/product/${productId}`);
+}
+
+/** Admin adds a product to an approved shop, or edits any product. "publish" makes it live at once. */
+export async function adminSaveProductAction(productId: string | null, _: FormState, fd: FormData): Promise<FormState> {
+  const publish = fd.get("intent") === "publish";
+  const sellerId = String(fd.get("seller_id") ?? "");
+  fd.delete("intent"); fd.delete("seller_id");
+  const kept = Object.fromEntries([...fd.entries()].filter(([, v]) => typeof v === "string")) as Record<string, string>;
+  kept.seller_id = sellerId;
+  if (!productId && !/^[0-9a-f-]{36}$/.test(sellerId)) return { ok: false, errors: { seller_id: "Choose the shop this product belongs to" }, values: kept };
+  const built = productPayload(fd);
+  if (!built.ok) return { ok: false, errors: built.errors, values: kept };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_save_product", { p_id: productId, p_seller: productId ? null : sellerId, p: built.payload, p_publish: publish });
+  if (error) return { ok: false, message: clean(error.message), values: kept };
+  revalidatePath("/admin", "layout");
+  revalidatePath("/shop");
+  if (!productId) redirect(`/admin/products/${data}?created=1`);
+  revalidatePath(`/product/${productId}`);
+  return { ok: true, message: publish ? "Saved and published — it is live on the shop." : "Saved.", values: kept };
+}
+
+/** The admin's upload went to storage; record it against the product. */
+export async function adminAddImageAction(productId: string, path: string): Promise<Result> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_add_product_image", { p_product: productId, p_path: path });
+  if (error) await supabase.storage.from("product-images").remove([path]);
   return done(error, `/admin/products/${productId}`, `/product/${productId}`);
 }
 

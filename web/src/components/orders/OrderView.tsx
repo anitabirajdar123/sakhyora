@@ -3,7 +3,7 @@ import { productImageUrl, rupees } from "@/lib/catalog";
 import { ORDER_STATUS_LABEL, ORDER_STEPS, ORDER_TONE, PAYMENT_LABEL, type OrderRow, type OrderStatus } from "@/lib/orders";
 import type { ReactNode } from "react";
 
-export interface OrderItem { id: number; title: string; image: string | null; price_paise: number; qty: number; product_id: string | null }
+export interface OrderItem { id: number; title: string; image: string | null; price_paise: number; qty: number; product_id: string | null; variant_label: string | null }
 export interface OrderEvent { status: OrderStatus; note: string | null; created_at: string }
 
 export function StatusPill({ status }: { status: OrderStatus }) {
@@ -66,7 +66,7 @@ export function OrderView({ order, items, events, payment, shop, actions, itemEx
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {it.image && <img src={productImageUrl(it.image)!} alt="" className="h-full w-full object-cover" />}
                 </div>
-                <div className="min-w-0 flex-1"><p className="font-semibold text-ink">{it.title}</p><p className="text-sm text-muted">{rupees(it.price_paise)} × {it.qty}</p></div>
+                <div className="min-w-0 flex-1"><p className="font-semibold text-ink">{it.title}</p>{it.variant_label && <p className="text-sm font-medium text-ink/80">{it.variant_label}</p>}<p className="text-sm text-muted">{rupees(it.price_paise)} × {it.qty}</p></div>
                 <p className="font-semibold">{rupees(it.price_paise * it.qty)}</p>
                 {itemExtra && <div className="w-full">{itemExtra(it)}</div>}
               </li>

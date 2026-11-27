@@ -1,17 +1,29 @@
 "use client";
 import { useActionState, useState } from "react";
 import { saveProductAction } from "@/app/seller/actions";
+import { adminSaveProductAction } from "@/app/admin/actions";
+import { VariantEditor } from "@/components/seller/VariantEditor";
+import type { VariantInput } from "@/lib/product-payload";
 import { CATEGORIES, categoryBySlug } from "@/lib/categories";
 import { Field, FormAlert, SelectField, TextArea } from "@/components/ui/form";
 import { buttonClass } from "@/components/ui/primitives";
 import type { FormState } from "@/lib/validation";
-import type { Product } from "@/lib/catalog";
+import type { Product, Variant } from "@/lib/catalog";
 import { useFormStatus } from "react-dom";
 
 const r = (paise: number | null | undefined) => (paise == null ? "" : String(paise / 100));
 
-function Buttons({ live }: { live: boolean }) {
+function Buttons({ live, admin, isNew }: { live: boolean; admin: boolean; isNew: boolean }) {
   const { pending } = useFormStatus();
+  if (admin) return (
+    <div className="flex flex-wrap gap-3">
+      <button type="submit" name="intent" value="publish" disabled={pending} className={buttonClass("primary", "lg")}>
+        {pending ? "Saving…" : live ? "Save changes" : "Save & publish now"}
+      </button>
+      {!live && <button type="submit" name="intent" value="save" disabled={pending} className={buttonClass("outline", "lg")}>{isNew ? "Save as draft" : "Save without publishing"}</button>}
+      <p className="w-full text-xs text-muted">Products added by an admin skip the review queue.</p>
+    </div>
+  );
   return (
     <div className="flex flex-wrap gap-3">
       <button type="submit" name="intent" value="submit" disabled={pending} className={buttonClass("primary", "lg")}>
@@ -23,18 +35,32 @@ function Buttons({ live }: { live: boolean }) {
   );
 }
 
-export function ProductForm({ product, allowed }: { product?: Product | null; allowed: string[] }) {
-  const [s, act] = useActionState(saveProductAction.bind(null, product?.id ?? null), {} as FormState);
+export function ProductForm({ product, allowed, variants = [], shops }: {
+  product?: Product | null; allowed: string[]; variants?: Variant[];
+  /** Admin mode: the approved shops to choose from (only when adding). */
+  shops?: { id: string; shop_name: string }[];
+}) {
+  const admin = shops !== undefined;
+  const [s, act] = useActionState((admin ? adminSaveProductAction : saveProductAction).bind(null, product?.id ?? null), {} as FormState);
   const v = s.values;
   const [cat, setCat] = useState(v?.category_slug ?? product?.category_slug ?? allowed[0] ?? "");
   const c = categoryBySlug(cat);
   const mode = c?.mode;
   const val = (k: string, fallback: string | number | null | undefined) => v?.[k] ?? (fallback == null ? "" : String(fallback));
-  const options = CATEGORIES.filter((x) => allowed.includes(x.slug)).map((x) => ({ value: x.slug, label: x.name }));
+  const options = CATEGORIES.filter((x) => admin || allowed.includes(x.slug)).map((x) => ({ value: x.slug, label: x.name }));
+  const initialVariants: VariantInput[] = (() => {
+    try { if (v?.variants) return JSON.parse(v.variants) as VariantInput[]; } catch { /* fall through */ }
+    return variants.filter((x) => x.active).sort((a, b) => a.sort - b.sort)
+      .map((x) => ({ size: x.size, color: x.color, price: x.price_paise == null ? "" : String(x.price_paise / 100), stock: String(x.stock) }));
+  })();
 
   return (
     <form action={act} className="space-y-6" noValidate>
       <FormAlert ok={s.ok} message={s.message} />
+      {admin && !product && (
+        <SelectField label="Shop (seller)" name="seller_id" options={shops!.map((x) => ({ value: x.id, label: x.shop_name }))}
+          defaultValue={v?.seller_id ?? ""} error={s.errors?.seller_id} />
+      )}
       <div className="grid gap-5 sm:grid-cols-2">
         <SelectField label="Category" name="category_slug" options={options} value={cat} onChange={(e) => setCat(e.target.value)} error={s.errors?.category_slug} />
         <div>
@@ -58,6 +84,16 @@ export function ProductForm({ product, allowed }: { product?: Product | null; al
         <Field label={mode === "rental" ? "Pieces available" : mode === "service" ? "Orders you can take at once" : "Stock"} name="stock" type="number" min={0} step="1"
           defaultValue={val("stock", product?.stock ?? 1)} error={s.errors?.stock} />
       </div>
+
+      {(mode === "product" || mode === "food") && (
+        <div className="grid gap-5 sm:grid-cols-3">
+          {mode === "product" && <Field label="Material (optional)" name="material" maxLength={80} defaultValue={val("material", product?.material)} placeholder="Brass with gold plating" />}
+          {mode === "product" && <Field label="Care (optional)" name="care" maxLength={300} defaultValue={val("care", product?.care)} placeholder="Keep away from water and perfume" />}
+          <Field label="Ready to ship in (days)" name="ships_in_days" type="number" min={1} max={15} defaultValue={val("ships_in_days", product?.ships_in_days)}
+            error={s.errors?.ships_in_days} hint="Optional · shown to customers" />
+        </div>
+      )}
+      {(mode === "product" || mode === "food") && <VariantEditor mode={mode} initial={initialVariants} error={s.errors?.variants} />}
 
       {mode === "food" && (
         <fieldset className="grid gap-5 rounded-2xl bg-cream/60 p-5 sm:grid-cols-3">
@@ -85,7 +121,7 @@ export function ProductForm({ product, allowed }: { product?: Product | null; al
         </fieldset>
       )}
 
-      <Buttons live={product?.status === "live"} />
+      <Buttons live={product?.status === "live"} admin={admin} isNew={!product} />
     </form>
   );
 }
