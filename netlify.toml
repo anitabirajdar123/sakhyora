@@ -1,0 +1,8 @@
+# Netlify: the website lives in the web/ folder of this repo.
+[build]
+  base = "web"
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
