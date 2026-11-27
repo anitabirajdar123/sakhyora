@@ -75,7 +75,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       )}
 
       <div className="grid gap-10 lg:grid-cols-2">
-        <Gallery urls={images} title={p.title} tint={c.tint} Icon={c.icon} />
+        <Gallery urls={images} title={p.title} tint={c.tint} placeholder={<c.icon size={90} strokeWidth={1} className="text-plum/50" aria-hidden />} />
 
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-pink">{p.subcategory || c.name}</p>

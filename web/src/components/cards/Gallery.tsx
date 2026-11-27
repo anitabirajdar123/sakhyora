@@ -1,11 +1,12 @@
 "use client";
-import { useState } from "react";
-import type { LucideIcon } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
-export function Gallery({ urls, title, tint, Icon }: { urls: string[]; title: string; tint: string; Icon?: LucideIcon }) {
+/** Product photos. `placeholder` is shown when there are none (an already-drawn icon: a server page cannot hand
+ *  a component function to a client component). */
+export function Gallery({ urls, title, tint, placeholder }: { urls: string[]; title: string; tint: string; placeholder?: ReactNode }) {
   const [i, setI] = useState(0);
   if (!urls.length) {
-    return <div className={`grid aspect-square place-items-center rounded-3xl bg-gradient-to-br ${tint}`}>{Icon && <Icon size={90} strokeWidth={1} className="text-plum/50" aria-hidden />}</div>;
+    return <div className={`grid aspect-square place-items-center rounded-3xl bg-gradient-to-br ${tint}`}>{placeholder}</div>;
   }
   return (
     <div className="space-y-3">
