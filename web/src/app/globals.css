@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+/* SAKHYORA design tokens — the only place brand colours are defined. */
+@theme inline {
+  --font-display: var(--font-playfair), Georgia, serif;
+  --font-sans: var(--font-montserrat), system-ui, sans-serif;
+
+  --color-plum: #5a0b4f;
+  --color-plum-dark: #3f0737;
+  --color-plum-light: #7a1f6c;
+  --color-pink: #e91e63;
+  --color-pink-soft: #fde4ec;
+  --color-gold: #d4af37;
+  --color-gold-soft: #f6ecc9;
+  --color-cream: #fff8e1;
+  --color-ivory: #fffdf7;
+  --color-ink: #2b1a28;
+  --color-muted: #6f5f6b;
+  --color-line: #eadfd0;
+
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 2px rgb(90 11 79 / .05), 0 8px 24px -12px rgb(90 11 79 / .18);
+  --shadow-lift: 0 2px 4px rgb(90 11 79 / .06), 0 18px 40px -16px rgb(90 11 79 / .28);
+}
+
+html { scroll-behavior: smooth; }
+body { background: var(--color-ivory); color: var(--color-ink); font-family: var(--font-montserrat), system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, .font-display { font-family: var(--font-playfair), Georgia, serif; letter-spacing: -0.01em; }
+
+@utility container-page { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+@utility card { @apply rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)]; }
+@utility gold-rule { @apply h-px w-16 bg-gold; }
+
+:focus-visible { outline: 2px solid var(--color-pink); outline-offset: 2px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
