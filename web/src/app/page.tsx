@@ -3,16 +3,17 @@ import { SectionHeading } from "@/components/ui/primitives";
 import { ViewAll } from "@/components/cards/Cards";
 import { CatalogGrid } from "@/components/cards/CatalogCard";
 import { searchCatalog } from "@/lib/catalog-server";
+import { getSettings, siteAssetUrl } from "@/lib/settings";
 
 export const revalidate = 60;
 
 /** Until real products are live, the homepage shows clearly-labelled sample cards. */
 export default async function HomePage() {
-  const [featured, latest] = await Promise.all([searchCatalog({ featured: true, limit: 8 }), searchCatalog({ limit: 8 })]);
+  const [featured, latest, settings] = await Promise.all([searchCatalog({ featured: true, limit: 8 }), searchCatalog({ limit: 8 }), getSettings()]);
   const live = latest.items.length > 0;
   return (
     <>
-      <Hero />
+      <Hero title={settings.hero_title} subtitle={settings.hero_subtitle} image={siteAssetUrl(settings.hero_image)} />
       <CategoryGrid />
       {live ? (
         <>

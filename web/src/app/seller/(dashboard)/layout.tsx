@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ExternalLink, LayoutDashboard, Package, PlusCircle, Store } from "lucide-react";
+import { ExternalLink, LayoutDashboard, Package, PlusCircle, ShoppingBag, Store } from "lucide-react";
 import { getMySeller, requireMe } from "@/lib/session";
 import type { ReactNode } from "react";
 
 const NAV = [
   { href: "/seller", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/seller/orders", label: "Orders", icon: ShoppingBag },
   { href: "/seller/products", label: "My products", icon: Package },
   { href: "/seller/products/new", label: "Add product", icon: PlusCircle },
   { href: "/seller/shop", label: "Shop details", icon: Store },

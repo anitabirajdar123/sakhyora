@@ -1,102 +1,90 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AlertCircle, ArrowRight, IndianRupee, Landmark, Package, ShoppingBag, Store, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { requireAdmin } from "@/lib/session";
-import { categoryBySlug } from "@/lib/categories";
-import { productImageUrl, rupees } from "@/lib/catalog";
-import { DocLink, FeatureToggle, ReviewControls } from "@/components/admin/ReviewControls";
+import { rupees } from "@/lib/catalog";
+import { ORDER_STATUS_LABEL, ORDER_TONE, type OrderRow } from "@/lib/orders";
 
-export const metadata: Metadata = { title: "Admin · Approvals", robots: { index: false } };
+export const metadata: Metadata = { title: "Admin · Dashboard", robots: { index: false } };
 
-export const dynamic = "force-dynamic";
+interface Stats {
+  customers: number; sellers_live: number; sellers_waiting: number; products_live: number; products_waiting: number;
+  orders_today: number; orders_open: number; sales_today: number; sales_30d: number; commission_30d: number;
+  refunds_due: number; messages_new: number; daily: { day: string; sales: number; orders: number }[];
+}
 
-/** Approval queue — the first part of the admin dashboard (the full dashboard is Phase 9). */
-export default async function AdminPage() {
-  await requireAdmin();
+export default async function AdminDashboard() {
   const supabase = await createClient();
-  const [{ data: sellers }, { data: products }, { data: live }, { count: sellerCount }] = await Promise.all([
-    supabase.from("sellers").select("*, seller_documents(kind, path)").in("status", ["pending"]).order("applied_at"),
-    supabase.from("products").select("id, title, category_slug, price_paise, description, status, seller_id, sellers(shop_name, status), product_images(path, sort)")
-      .eq("status", "pending").order("updated_at"),
-    supabase.from("products").select("id, title, featured, price_paise, sellers(shop_name)").eq("status", "live").order("created_at", { ascending: false }).limit(30),
-    supabase.from("sellers").select("id", { count: "exact", head: true }).eq("status", "approved"),
+  const [{ data }, { data: recent }] = await Promise.all([
+    supabase.rpc("admin_stats"),
+    supabase.from("orders").select("id, order_no, status, total, ship_name, created_at").neq("status", "pending_payment").order("created_at", { ascending: false }).limit(8),
   ]);
+  const s = data as Stats;
+  const max = Math.max(1, ...s.daily.map((d) => d.sales));
+  const todo = [
+    s.sellers_waiting && { href: "/admin/sellers?status=pending", text: `${s.sellers_waiting} seller application${s.sellers_waiting > 1 ? "s" : ""} to review` },
+    s.products_waiting && { href: "/admin/products?status=pending", text: `${s.products_waiting} product${s.products_waiting > 1 ? "s" : ""} waiting to be published` },
+    s.refunds_due && { href: "/admin/orders?refund=due", text: `${s.refunds_due} refund${s.refunds_due > 1 ? "s" : ""} to send` },
+    s.messages_new && { href: "/admin/feedback", text: `${s.messages_new} new message${s.messages_new > 1 ? "s" : ""}` },
+  ].filter(Boolean) as { href: string; text: string }[];
+
+  const tiles = [
+    { icon: IndianRupee, label: "Sales today", value: rupees(s.sales_today), sub: `${s.orders_today} orders` },
+    { icon: ShoppingBag, label: "Sales · 30 days", value: rupees(s.sales_30d), sub: `${s.orders_open} orders in progress` },
+    { icon: Landmark, label: "Commission · 30 days", value: rupees(s.commission_30d), sub: "SAKHYORA's earnings" },
+    { icon: Store, label: "Live shops", value: s.sellers_live, sub: `${s.sellers_waiting} waiting` },
+    { icon: Package, label: "Live products", value: s.products_live, sub: `${s.products_waiting} in review` },
+    { icon: Users, label: "Accounts", value: s.customers, sub: "customers, sellers and admins" },
+  ];
 
   return (
-    <div className="container-page space-y-10 py-10">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-pink">Admin</p>
-        <h1 className="text-4xl font-semibold text-plum">Approvals</h1>
-        <p className="mt-1 text-sm text-muted">{sellerCount ?? 0} approved shops · {sellers?.length ?? 0} shops and {products?.length ?? 0} products waiting</p>
-      </header>
+    <div className="space-y-8">
+      <h1 className="text-4xl font-semibold text-plum">Dashboard</h1>
 
-      <section>
-        <h2 className="mb-4 text-2xl font-semibold text-plum">Seller applications</h2>
-        {!sellers?.length ? <p className="card p-6 text-sm text-muted">No applications waiting.</p> : (
-          <ul className="space-y-4">
-            {sellers.map((s) => (
-              <li key={s.id} className="card space-y-3 p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="text-lg font-semibold text-ink">{s.shop_name} <span className="text-sm font-normal text-muted">· {s.city} {s.pincode}</span></p>
-                    <p className="text-sm text-muted">{(s.categories as string[]).map((c) => categoryBySlug(c)?.shortName).join(", ")} · mobile {s.phone}{s.fssai_no ? ` · FSSAI ${s.fssai_no}` : ""}{s.gstin ? ` · GSTIN ${s.gstin}` : ""}</p>
-                  </div>
-                  <span className="text-xs text-muted">Applied {new Date(s.applied_at).toLocaleDateString("en-IN")}</span>
-                </div>
-                <p className="rounded-xl bg-cream/60 p-3 text-sm text-ink/85">{s.story}</p>
-                <div className="flex flex-wrap gap-4">
-                  {(s.seller_documents as { kind: string; path: string }[]).length
-                    ? (s.seller_documents as { kind: string; path: string }[]).map((d) => <DocLink key={d.kind} path={d.path} label={d.kind === "id_proof" ? "Identity proof" : d.kind === "fssai" ? "FSSAI certificate" : "Document"} />)
-                    : <span className="text-sm text-[#7a5d0f]">No documents uploaded yet</span>}
-                </div>
-                <ReviewControls kind="seller" id={s.id} approveLabel="Approve shop" />
-              </li>
-            ))}
+      {todo.length > 0 && (
+        <section className="rounded-2xl border border-gold/60 bg-gold-soft/40 p-5">
+          <p className="flex items-center gap-2 font-semibold text-[#6b5210]"><AlertCircle size={18} aria-hidden /> Needs your attention</p>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {todo.map((t) => <li key={t.href}><Link href={t.href} className="flex items-center justify-between rounded-xl bg-white px-4 py-3 text-sm font-medium text-ink hover:text-plum">{t.text}<ArrowRight size={16} aria-hidden /></Link></li>)}
           </ul>
-        )}
+        </section>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {tiles.map(({ icon: Icon, label, value, sub }) => (
+          <div key={label} className="card flex items-start gap-4 p-5">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-pink-soft"><Icon size={20} className="text-plum" aria-hidden /></span>
+            <span><span className="block text-xs font-semibold uppercase tracking-wider text-muted">{label}</span>
+              <span className="block text-2xl font-bold text-plum">{value}</span><span className="text-xs text-muted">{sub}</span></span>
+          </div>
+        ))}
+      </div>
+
+      <section className="card p-6">
+        <h2 className="text-2xl font-semibold text-plum">Sales · last 14 days</h2>
+        <div className="mt-6 flex h-48 items-end gap-2" role="img" aria-label="Daily sales chart">
+          {s.daily.map((d) => (
+            <div key={d.day} className="group flex flex-1 flex-col items-center gap-1">
+              <span className="invisible whitespace-nowrap rounded bg-ink px-1.5 py-0.5 text-[10px] text-white group-hover:visible">{rupees(d.sales)} · {d.orders}</span>
+              <div className="w-full rounded-t-md bg-gradient-to-t from-plum to-pink/80 transition-all" style={{ height: `${Math.max(2, (d.sales / max) * 140)}px` }} />
+              <span className="text-[10px] text-muted">{new Date(d.day).getDate()}</span>
+            </div>
+          ))}
+        </div>
       </section>
 
-      <section>
-        <h2 className="mb-4 text-2xl font-semibold text-plum">Products waiting for review</h2>
-        {!products?.length ? <p className="card p-6 text-sm text-muted">No products waiting.</p> : (
-          <ul className="space-y-4">
-            {products.map((p) => {
-              const imgs = [...((p.product_images as { path: string; sort: number }[]) ?? [])].sort((a, b) => a.sort - b.sort);
-              const seller = p.sellers as unknown as { shop_name: string; status: string } | null;
-              return (
-                <li key={p.id} className="card flex flex-wrap gap-4 p-5">
-                  <div className="flex gap-2">
-                    {imgs.slice(0, 3).map((i) => (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img key={i.path} src={productImageUrl(i.path)!} alt="" className="h-20 w-20 rounded-xl object-cover" />
-                    ))}
-                    {!imgs.length && <div className="grid h-20 w-20 place-items-center rounded-xl bg-cream text-xs text-muted">No photo</div>}
-                  </div>
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <Link href={`/product/${p.id}`} className="font-semibold text-ink hover:text-plum">{p.title}</Link>
-                    <p className="text-sm text-muted">{categoryBySlug(p.category_slug)?.shortName} · {rupees(p.price_paise)} · {seller?.shop_name}{seller?.status !== "approved" && <span className="text-[#7a5d0f]"> (shop not approved yet)</span>}</p>
-                    <p className="line-clamp-2 text-sm text-ink/80">{p.description}</p>
-                    <ReviewControls kind="product" id={p.id} approveLabel="Publish" />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      <section>
-        <h2 className="mb-1 text-2xl font-semibold text-plum">Featured on the homepage</h2>
-        <p className="mb-4 text-sm text-muted">Star a live product to show it in “Featured products”.</p>
-        {!live?.length ? <p className="card p-6 text-sm text-muted">No live products yet.</p> : (
-          <ul className="card divide-y divide-line px-5">
-            {live.map((p) => (
-              <li key={p.id} className="flex items-center gap-3 py-3">
-                <FeatureToggle id={p.id} featured={p.featured} />
-                <Link href={`/product/${p.id}`} className="min-w-0 flex-1 truncate font-medium text-ink hover:text-plum">{p.title}</Link>
-                <span className="text-sm text-muted">{(p.sellers as unknown as { shop_name: string } | null)?.shop_name}</span>
-                <span className="font-semibold text-plum">{rupees(p.price_paise)}</span>
-              </li>
+      <section className="card p-6">
+        <div className="mb-4 flex items-center justify-between"><h2 className="text-2xl font-semibold text-plum">Latest orders</h2>
+          <Link href="/admin/orders" className="text-sm font-semibold text-plum hover:text-pink">All orders</Link></div>
+        {!recent?.length ? <p className="text-sm text-muted">No orders yet.</p> : (
+          <ul className="divide-y divide-line">
+            {(recent as Pick<OrderRow, "id" | "order_no" | "status" | "total" | "ship_name" | "created_at">[]).map((o) => (
+              <li key={o.id}><Link href={`/admin/orders/${o.id}`} className="flex flex-wrap items-center gap-3 py-3 text-sm hover:text-plum">
+                <span className="font-mono font-semibold">{o.order_no}</span><span className="text-muted">{o.ship_name}</span>
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ORDER_TONE[o.status]}`}>{ORDER_STATUS_LABEL[o.status]}</span>
+                <span className="ml-auto font-semibold">{rupees(o.total)}</span>
+                <span className="text-xs text-muted">{new Date(o.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span>
+              </Link></li>
             ))}
           </ul>
         )}

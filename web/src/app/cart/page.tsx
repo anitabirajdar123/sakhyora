@@ -74,14 +74,16 @@ export default async function CartPage() {
         <aside className="card h-fit space-y-4 p-6 lg:sticky lg:top-32">
           <h2 className="text-2xl font-semibold text-plum">Summary</h2>
           <div className="flex justify-between text-sm"><span className="text-muted">Items ({items})</span><span className="font-semibold">{rupees(subtotal)}</span></div>
-          <div className="flex justify-between text-sm"><span className="text-muted">Delivery</span><span className="text-muted">At checkout</span></div>
+          <div className="flex justify-between text-sm"><span className="text-muted">Delivery & coupons</span><span className="text-muted">At checkout</span></div>
           <div className="flex justify-between border-t border-line pt-4 text-lg font-bold"><span>Subtotal</span><span className="text-plum">{rupees(subtotal)}</span></div>
-          <button disabled className={buttonClass("primary", "lg", "w-full")} aria-describedby="checkout-note">
-            <Lock size={16} aria-hidden /> Checkout
-          </button>
-          <p id="checkout-note" className="text-center text-xs text-muted">
-            {blocked ? "Fix the items marked in red first." : "Secure online checkout and payment arrive in the next update (Phase 6). Your cart is saved."}
-          </p>
+          {blocked ? (
+            <>
+              <button disabled className={buttonClass("primary", "lg", "w-full")}><Lock size={16} aria-hidden /> Checkout</button>
+              <p className="text-center text-xs text-pink">Fix the items marked in red first.</p>
+            </>
+          ) : (
+            <Link href="/checkout" className={buttonClass("primary", "lg", "w-full")}><Lock size={16} aria-hidden /> Checkout securely</Link>
+          )}
           <Link href="/shop" className="block text-center text-sm font-semibold text-plum hover:text-pink">Continue shopping</Link>
         </aside>
       </div>

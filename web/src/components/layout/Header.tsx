@@ -26,13 +26,15 @@ function SearchBox({ id }: { id: string }) {
   );
 }
 
-export function Header({ account, cartCount = 0, role }: { account?: string | null; cartCount?: number; role?: string | null }) {
+export function Header({ account, cartCount = 0, role, announcement }: { account?: string | null; cartCount?: number; role?: string | null; announcement?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <header className="sticky top-0 z-40 border-b border-line/80 bg-ivory/90 backdrop-blur">
-      <div className="bg-plum text-center text-xs font-medium text-cream">
-        <p className="container-page py-1.5">Every purchase supports a woman-run home business 💛</p>
-      </div>
+      {announcement && (
+        <div className="bg-plum text-center text-xs font-medium text-cream">
+          <p className="container-page py-1.5">{announcement}</p>
+        </div>
+      )}
       <div className="container-page flex h-[72px] items-center gap-4 lg:gap-8">
         <button className="-ml-2 grid h-10 w-10 place-items-center rounded-full text-plum lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}>
           <Menu size={22} />

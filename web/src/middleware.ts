@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { SUPABASE_KEY, SUPABASE_URL, isConfigured } from "@/lib/supabase/config";
 
 /** Pages that need a signed-in customer. */
-const PROTECTED = ["/account", "/orders", "/rentals", "/cart", "/admin", "/seller"];
+const PROTECTED = ["/account", "/orders", "/rentals", "/cart", "/checkout", "/admin", "/seller"];
 /** Public pages inside a protected folder. */
 const PUBLIC_INSIDE = ["/seller/login", "/seller/register"];
 

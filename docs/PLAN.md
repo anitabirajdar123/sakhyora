@@ -103,10 +103,10 @@ Money is stored in **paise** (integers). Every table has **Row Level Security**;
 | 3 | Customer registration, login, forgot/reset password, My Account (Supabase Auth, email + password) | **Done** — phone OTP later (needs an SMS provider) |
 | 4 | Seller application, documents, admin approval, seller dashboard, public shop page | **Done** |
 | 5 | Product form (per selling mode) + photos, product review, shop search/filters, product page, cart | **Done** — checkout in Phase 6 |
-| 6 | Orders & payments (Razorpay, Route for seller payouts) | — |
+| 6 | Checkout (addresses, coupons), cash on delivery + Razorpay, one order per shop, stock reservation, seller order flow, cancellations & refunds, reviews | **Done** — seller payouts via Razorpay Route later |
 | 7 | Rental booking system | — |
 | 8 | Digital services booking | — |
-| 9 | Admin dashboard (approvals, commission, settlements, reports) | Approvals page started early (needed by Phase 4–5) |
+| 9 | Admin dashboard | **Mostly done early**: dashboard, orders, products (edit/sale/photos/feature), sellers, customers & roles, discounts, feedback, content & settings. Left: payout settlements, reports export |
 | 10 | Mobile app (Expo) on the same backend | — |
 
 ## 6. Before launch (not code)

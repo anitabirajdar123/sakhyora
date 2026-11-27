@@ -10,6 +10,7 @@ import { getMe } from "@/lib/session";
 import { Gallery } from "@/components/cards/Gallery";
 import { AddToCart } from "@/components/cart/AddToCart";
 import { Badge } from "@/components/ui/primitives";
+import { ProductReviews } from "@/components/cards/Reviews";
 
 type Loaded = { product: Product; images: string[]; seller: Pick<Seller, "shop_name" | "slug" | "city" | "tagline" | "fssai_no" | "status"> | null };
 
@@ -119,6 +120,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             <h2 className="text-2xl font-semibold text-plum">About this {c.mode === "service" ? "service" : "item"}</h2>
             <p className="mt-3 whitespace-pre-line leading-relaxed text-ink/85">{p.description}</p>
           </section>
+          <ProductReviews productId={p.id} />
         </div>
       </div>
     </div>

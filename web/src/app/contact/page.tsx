@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import { Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { ContactForm } from "@/components/home/ContactForm";
-import { SITE } from "@/lib/site";
+import { SITE as ENV_SITE } from "@/lib/site";
+import { getSettings } from "@/lib/settings";
 
 export const metadata: Metadata = { title: "Contact Us", description: "Questions about an order, a rental or selling on SAKHYORA? We reply within one working day." };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const st = await getSettings();
+  const SITE = { ...ENV_SITE, email: st.contact_email || ENV_SITE.email, phone: st.contact_phone || ENV_SITE.phone,
+    whatsapp: st.contact_whatsapp || ENV_SITE.whatsapp, address: st.contact_address || ENV_SITE.address };
   const rows = [
     SITE.email && { icon: Mail, label: "Email", value: SITE.email, href: `mailto:${SITE.email}` },
     SITE.phone && { icon: Phone, label: "Phone", value: SITE.phone, href: `tel:${SITE.phone.replace(/\s/g, "")}` },

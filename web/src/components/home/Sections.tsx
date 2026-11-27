@@ -7,7 +7,8 @@ import { Badge, ButtonLink, Rating, SectionHeading, inr } from "@/components/ui/
 import { LogoMark } from "@/components/brand/Logo";
 
 /* ---------------- Hero ---------------- */
-export function Hero() {
+export function Hero({ title = "Empowering Women Entrepreneurs", subtitle = "Shop unique products, book services and support home businesses.", image = null }: { title?: string; subtitle?: string; image?: string | null }) {
+  const [first, ...rest] = title.split(" ");
   return (
     <section className="relative overflow-hidden bg-cream">
       <div className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-pink-soft/70 blur-3xl" />
@@ -17,9 +18,9 @@ export function Hero() {
             <Sparkles size={14} className="text-gold" aria-hidden /> Made by women · Loved across India
           </p>
           <h1 className="text-[2.6rem] font-semibold leading-[1.08] text-plum sm:text-6xl">
-            Empowering <span className="italic text-pink">Women</span><br />Entrepreneurs
+            {title === "Empowering Women Entrepreneurs" ? <>Empowering <span className="italic text-pink">Women</span><br />Entrepreneurs</> : <>{first} <span className="italic text-pink">{rest.join(" ")}</span></>}
           </h1>
-          <p className="mt-5 max-w-lg text-lg text-muted">Shop unique products, book services and support home businesses.</p>
+          <p className="mt-5 max-w-lg text-lg text-muted">{subtitle}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink href="/shop" size="lg">Explore Marketplace <ArrowRight size={18} aria-hidden /></ButtonLink>
             <ButtonLink href="/seller/register" size="lg" variant="outline">Start Selling</ButtonLink>
@@ -35,6 +36,8 @@ export function Hero() {
         {/* Visual: replace with real photography of a seller at work when available. */}
         <div className="relative mx-auto w-full max-w-md lg:max-w-none">
           <div className="relative aspect-[5/4] overflow-hidden rounded-[2rem] bg-gradient-to-br from-plum via-plum-light to-plum-dark shadow-[var(--shadow-lift)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {image && <img src={image} alt="" className="absolute inset-0 z-10 h-full w-full object-cover" />}
             <svg className="absolute inset-0 h-full w-full opacity-[0.12]" aria-hidden><defs><pattern id="p" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M22 6c4 4.5 4 10 0 14-4-4-4-9.5 0-14Z" fill="#D4AF37" /></pattern></defs><rect width="100%" height="100%" fill="url(#p)" /></svg>
             <div className="absolute inset-0 grid place-items-center">
               <div className="grid h-44 w-44 place-items-center rounded-full border border-gold/50 bg-white/10 backdrop-blur-sm sm:h-56 sm:w-56">

@@ -24,3 +24,11 @@
 | D-20 | 27-Nov-2026 | Seller documents are in a private bucket; admins open them through 5-minute signed links. Product photos are in a public bucket (3 MB, JPG/PNG/WebP, max 6). | ID proofs never get a public address; product photos load fast. |
 | D-21 | 27-Nov-2026 | The admin approval page was built now (it is part of Phase 9). | Without it, no shop or product could ever go live. |
 | D-22 | 27-Nov-2026 | The homepage shows real products as soon as one is live, and the sample cards only before that. | Sample content never sits next to real listings. |
+| D-23 | 27-Nov-2026 | One checkout = one payment; it holds one order per shop. | Each woman packs and ships her own parcel and sees only her order; the customer pays once. |
+| D-24 | 27-Nov-2026 | `place_order()` prices everything on the server, locks the products and reserves stock in one transaction. | The browser's prices are never trusted; two buyers cannot both get the last piece. |
+| D-25 | 27-Nov-2026 | A coupon is split across shops by value; commission is charged on what the customer paid for items (after discount), not on delivery. | Sellers are not charged commission on money they never received. |
+| D-26 | 27-Nov-2026 | Online payment is confirmed by checking Razorpay's HMAC signature **inside the database** with a secret in `app_secrets` (no API access). | Even a tampered browser cannot mark an order paid. No service-role key is needed in the web app. |
+| D-27 | 27-Nov-2026 | Closing the Razorpay window cancels the unpaid orders and returns the stock. | Stock is never stuck on abandoned payments. |
+| D-28 | 27-Nov-2026 | Customers cancel until "accepted"; sellers until "packed"; admins any time. Cancelling a paid order marks the refund "due" for the admin to send and tick off. | Clear rules; refunds are tracked, not forgotten. |
+| D-29 | 27-Nov-2026 | Reviews only for delivered items, one per item, first name shown; admins can hide. | Honest reviews from real buyers. |
+| D-30 | 27-Nov-2026 | Site text, hero image, contact details, commission, delivery fee and payment methods live in `site_settings`, edited in Admin. | The owner changes the site without code. |
