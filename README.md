@@ -40,7 +40,7 @@ Next.js 15 · TypeScript · Tailwind CSS · Supabase (PostgreSQL, Auth, Storage,
 ## Connect Supabase (needed for accounts and the contact form)
 
 1. Create a project at supabase.com (free plan allows 2 active projects).
-2. **SQL Editor -> New query**: run each file in `supabase/migrations/` in order — `0001`, `0002`, `0003`, then `0004_variants_admin_products.sql` (sizes & colours, admin adds products).
+2. **SQL Editor -> New query**: run each file in `supabase/migrations/` in order — `0001`, `0002`, `0003`, `0004_variants_admin_products.sql` (sizes & colours, admin adds products), then `0005_public_can_read.sql` (signed-out visitors can open product pages).
 3. **Authentication -> URL Configuration**: Site URL `http://localhost:3000`; add Redirect URL `http://localhost:3000/**` (add your live address too when you deploy).
 4. **Project Settings -> API**: copy the URL and the anon (publishable) key into `web/.env.local` (copy from `web/.env.example`).
 5. Restart `npm run dev`.
