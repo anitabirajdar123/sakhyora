@@ -6,3 +6,7 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# Next.js needs Netlify's Next.js runtime (server pages, login, cart, admin).
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
